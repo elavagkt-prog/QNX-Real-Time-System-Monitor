@@ -38,7 +38,10 @@ async function request(path, options = {}) {
     if (contentType.includes('application/json')) {
       return await res.json();
     }
-    return await res.text();
+    throw new Error(
+      `Expected JSON from API (${API_BASE}${path}) but received '${contentType || 'unknown'}'. ` +
+        'Ensure VITE_API_BASE is set to your live Render backend URL (e.g. https://<service>.onrender.com/api).'
+    );
   } catch (err) {
     if (err.name === 'AbortError') {
       throw new Error('Request timed out while contacting monitoring backend');

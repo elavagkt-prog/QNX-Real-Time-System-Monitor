@@ -13,6 +13,41 @@ import ProcessMonitorView from './views/ProcessMonitorView';
 import SchedulerView from './views/SchedulerView';
 import SettingsView from './views/SettingsView';
 
+class ViewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error' };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-5 text-xs text-rose-200">
+          <div className="font-semibold">View failed to render: {this.state.message}</div>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, message: '' })}
+            className="mt-3 rounded border border-rose-400/40 px-3 py-1 font-medium hover:bg-rose-500/20"
+          >
+            Reload View
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const TAB_META = {
   dashboard: {
     title: 'Overview Dashboard',
@@ -68,6 +103,11 @@ export default function App() {
         api.getTelemetry(forceRefresh, 60),
         api.getAlerts({ limit: 200 }),
       ]);
+      if (!telData || typeof telData !== 'object' || !telData.cpu) {
+        throw new Error(
+          'Received invalid telemetry payload. Verify VITE_API_BASE points to your Render backend URL.'
+        );
+      }
       setTelemetry(telData);
       setAlerts(alertData.alerts || []);
       setApiError(null);
@@ -190,7 +230,8 @@ export default function App() {
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                 <span>
                   Backend communication error: <span className="font-mono">{apiError}</span>. Verify
-                  the Flask API server is running on port 5000.
+                  the backend API is running and <span className="font-mono">VITE_API_BASE</span> is
+                  configured.
                 </span>
               </div>
               <button
@@ -208,7 +249,7 @@ export default function App() {
               Connecting to QNX System Resource Monitoring backend...
             </div>
           ) : (
-            <>
+            <ViewErrorBoundary resetKey={activeTab}>
               {activeTab === 'dashboard' && (
                 <DashboardView
                   telemetry={telemetry}
@@ -241,7 +282,7 @@ export default function App() {
                   onTriggerSpike={handleTriggerSpike}
                 />
               )}
-            </>
+            </ViewErrorBoundary>
           )}
         </main>
       </div>
