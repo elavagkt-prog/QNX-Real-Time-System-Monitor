@@ -2,11 +2,18 @@
  * API client for QNX System Resource Monitoring & Alert Tool backend.
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+function resolveApiBase() {
+  const raw = (import.meta.env.VITE_API_BASE || '').trim();
+  if (!raw) return '/api';
+  const cleaned = raw.replace(/\/+$/, '');
+  return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+}
+
+const API_BASE = resolveApiBase();
 
 async function request(path, options = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 8000);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 25000);
 
   try {
     const res = await fetch(`${API_BASE}${path}`, {

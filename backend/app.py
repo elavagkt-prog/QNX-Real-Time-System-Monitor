@@ -25,7 +25,19 @@ from backend.services.monitor_service import MonitorService
 def create_app(db_path: str | None = None, start_background: bool = True) -> Flask:
     """Create and configure the Flask application instance."""
     app = Flask(__name__)
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+
+    raw_origins = os.environ.get("CORS_ORIGINS", "*").strip()
+    cors_origins = (
+        "*"
+        if raw_origins == "*"
+        else [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    )
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": cors_origins}},
+        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
 
     db = DatabaseManager(db_path=db_path or DB_PATH)
     monitor_service = MonitorService(db=db, start_background=start_background)
@@ -449,4 +461,5 @@ def create_app(db_path: str | None = None, start_background: bool = True) -> Fla
 if __name__ == "__main__":
     application = create_app(start_background=True)
     port = int(os.environ.get("PORT", 5000))
-    application.run(host="127.0.0.1", port=port, debug=False)
+    host = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
+    application.run(host=host, port=port, debug=False)

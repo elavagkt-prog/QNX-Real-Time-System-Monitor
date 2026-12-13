@@ -61,9 +61,13 @@ class HostSystemAdapter(SystemMonitorAdapter):
     def get_cpu_metrics(self) -> dict:
         overall = round(float(psutil.cpu_percent(interval=None)), 1)
         per_core = [round(float(v), 1) for v in psutil.cpu_percent(interval=None, percpu=True)]
-        freq = psutil.cpu_freq()
-        freq_mhz = round(float(freq.current), 1) if freq else None
-        max_freq_mhz = round(float(freq.max), 1) if freq and freq.max else None
+        try:
+            freq = psutil.cpu_freq()
+            freq_mhz = round(float(freq.current), 1) if freq and freq.current else None
+            max_freq_mhz = round(float(freq.max), 1) if freq and freq.max else None
+        except Exception:
+            freq_mhz = None
+            max_freq_mhz = None
 
         load_avg = None
         if hasattr(os, "getloadavg"):
